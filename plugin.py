@@ -2367,7 +2367,19 @@ class BasePlugin:
             return
         delta = raw - prev_ref
         if delta > 0:
-            unit['energy_total'] += delta
+            unit['energy_total'] += delta * self._energy_factor(unit.get('name'))
+
+    @staticmethod
+    def _energy_factor(name):
+        # energy_correction.json, ex. {"Bureau": 5.75}. Sans fichier, sans
+        # entrée ou avec une valeur invalide : facteur 1.
+        try:
+            path = os.path.join(Parameters['HomeFolder'], 'energy_correction.json')
+            with open(path, encoding='utf-8') as f:
+                factor = float(json.load(f).get(name, 1))
+            return factor if 0 < factor <= 20 else 1.0
+        except Exception:
+            return 1.0
 
     @staticmethod
     def _mac_key(unit):
